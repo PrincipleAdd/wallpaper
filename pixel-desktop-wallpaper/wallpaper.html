@@ -23,14 +23,156 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Pixel Desktop Wallpaper</title>
     <style>
-      /* 后续任务将在此填充：基础样式、三层容器、元素视觉、点击特效等。 */
+      /* ============ [1] 基础样式与 CSS 变量 ============ */
+      :root {
+        /* 像素放大倍数（可修改） */
+        --scale: 3;
+
+        /* 备用背景色（imagePath 为空时使用） */
+        --bg-color: #2a3a4a;
+
+        /* 调色板：小猫 */
+        --c-cat-body: #e07a3c;
+        --c-cat-ear: #c05c1c;
+
+        /* 调色板：小人 */
+        --c-person-body: #3a6fb0;
+        --c-person-head: #f0d060;
+
+        /* 调色板：树 */
+        --c-tree-trunk: #6b3e1c;
+        --c-tree-crown: #3e8c4a;
+
+        /* 点击特效色 */
+        --c-click-effect: #ffffff;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+        background: var(--bg-color);
+        image-rendering: pixelated;
+      }
+
+      /* ============ [2] 三层容器 ============ */
+      .map {
+        position: absolute;
+        inset: 0;
+        background-color: var(--bg-color);
+        image-rendering: pixelated;
+        z-index: 0;
+      }
+
+      .element-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+      }
+
+      /* ============ [3] 元素通用样式 ============ */
+      .wp-element {
+        position: absolute;
+        width: 32px;
+        height: 32px;
+        transform-origin: center bottom;
+        transform: translate(var(--x), var(--y)) scale(var(--scale));
+        image-rendering: pixelated;
+        will-change: transform;
+        pointer-events: auto;
+      }
+
+      .wp-element .part {
+        position: absolute;
+        transform-origin: center bottom;
+      }
+
+      /* ============ [4] 元素视觉 ============ */
+      /* 小猫 cat：橙色身体 + 两只耳朵（box-shadow 仅作硬色块偏移，无模糊） */
+      .wp-cat .part-body {
+        left: 4px;
+        top: 12px;
+        width: 24px;
+        height: 18px;
+        background: var(--c-cat-body);
+      }
+      .wp-cat .part-ears {
+        left: 4px;
+        top: 8px;
+        width: 6px;
+        height: 6px;
+        background: var(--c-cat-ear);
+        box-shadow: 18px 0 0 0 var(--c-cat-ear);
+      }
+
+      /* 小人 person：蓝色身体 + 黄色头部 */
+      .wp-person .part-body {
+        left: 10px;
+        top: 14px;
+        width: 12px;
+        height: 16px;
+        background: var(--c-person-body);
+      }
+      .wp-person .part-head {
+        left: 10px;
+        top: 4px;
+        width: 12px;
+        height: 10px;
+        background: var(--c-person-head);
+      }
+
+      /* 树 tree：棕色树干 + 绿色树冠 */
+      .wp-tree .part-trunk {
+        left: 14px;
+        top: 20px;
+        width: 4px;
+        height: 12px;
+        background: var(--c-tree-trunk);
+      }
+      .wp-tree .part-crown {
+        left: 6px;
+        top: 2px;
+        width: 20px;
+        height: 20px;
+        background: var(--c-tree-crown);
+      }
+
+      /* ============ [5] 点击特效 ============ */
+      .click-effect {
+        position: absolute;
+        left: var(--x);
+        top: var(--y);
+        width: 6px;
+        height: 6px;
+        background: var(--c-click-effect);
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 1;
+        image-rendering: pixelated;
+        pointer-events: none;
+        animation: click-effect-anim 2000ms steps(4, end) forwards;
+      }
+
+      @keyframes click-effect-anim {
+        0% {
+          transform: translate(-50%, -50%) scale(1);
+          opacity: 1;
+        }
+        100% {
+          transform: translate(-50%, -50%) scale(4);
+          opacity: 0;
+        }
+      }
     </style>
   </head>
   <body>
-    <!-- 三层结构中的 DOM 容器将在任务 5 中补齐：
-         <div class="map"></div>
-         <div class="element-layer"></div>
-    -->
+    <!-- [地图层] 静态像素地图背景，由 CSS 背景色/图驱动 -->
+    <div class="map"></div>
+    <!-- [元素层] 所有 .wp-element 及临时 .click-effect 挂载于此 -->
+    <div class="element-layer"></div>
     <script>
       /* ============================================================
        * [配置区] CONFIG

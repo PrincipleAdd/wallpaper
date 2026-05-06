@@ -109,33 +109,33 @@
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 5. 实现 DOM/CSS 结构与基础样式
-  - [~] 5.1 在 `<head><style>` 中写入基础样式与 CSS 变量
+  - [x] 5.1 在 `<head><style>` 中写入基础样式与 CSS 变量
     - 声明 `:root` 变量：`--scale`、`--bg-color`、`--c-cat-body`、`--c-cat-ear`、`--c-person-body`、`--c-person-head`、`--c-tree-trunk`、`--c-tree-crown`、`--c-click-effect`（总量 ≤ 16）
     - `html, body` 样式：`margin/padding: 0`、`width/height: 100vw/100vh`、`overflow: hidden`、`background: var(--bg-color)`、`image-rendering: pixelated`
     - 使用注释分隔符标注 `[1] 基础样式与 CSS 变量`
     - _Requirements: 8.1, 8.2, 8.4, 10.3_
 
-  - [~] 5.2 声明三层容器样式
+  - [x] 5.2 声明三层容器样式
     - `.map`：`position: absolute; inset: 0; background-color: var(--bg-color); image-rendering: pixelated; z-index: 0`
     - `.element-layer`：`position: absolute; inset: 0; z-index: 1; pointer-events: none`
     - 在 `<body>` 中写入 `<div class="map"></div>` 与 `<div class="element-layer"></div>`
     - _Requirements: 2.1, 2.5, 2.6, 2.7_
 
-  - [~] 5.3 声明元素通用样式 `.wp-element`
+  - [x] 5.3 声明元素通用样式 `.wp-element`
     - 尺寸固定 32×32，`position: absolute`、`transform-origin: center bottom`
     - `transform: translate(var(--x), var(--y)) scale(var(--scale))`
     - `image-rendering: pixelated`、`will-change: transform`、`pointer-events: auto`
     - `.part` 子部件公共样式
     - _Requirements: 8.1, 8.3, 8.5, 8.6_
 
-  - [~] 5.4 声明 cat/person/tree 三种元素的占位视觉
+  - [x] 5.4 声明 cat/person/tree 三种元素的占位视觉
     - `.wp-cat .part-body/.part-ears`：橙色方块 + 两个耳朵
     - `.wp-person .part-body/.part-head`：蓝色身体 + 黄色头部
     - `.wp-tree .part-trunk/.part-crown`：棕色树干 + 绿色树冠
     - 全部采用纯色块 + `box-shadow`，不使用渐变/阴影模糊/半透明
     - _Requirements: 7.8, 7.9, 7.10, 8.2_
 
-  - [~] 5.5 声明 `.click-effect` 样式与 `click-effect-anim` keyframes
+  - [x] 5.5 声明 `.click-effect` 样式与 `click-effect-anim` keyframes
     - 位置由 `--x/--y` 驱动，`steps(4, end)` 放大淡出动画，2000ms 完成
     - `pointer-events: none`
     - _Requirements: 6.6, 8.7_
