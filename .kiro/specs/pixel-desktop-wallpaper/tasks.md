@@ -225,7 +225,7 @@
   - 在 `init()` 中组装 Factory → Scheduler 链路，手动给一个元素 `Scheduler.start`，观察其自主运行
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 10. 实现交互层 Interaction
+- [x] 10. 实现交互层 Interaction
   - [x] 10.1 实现 `hitTest(clickX, clickY, elements)` 纯函数
     - 根据元素 `x/y/width/height` 判断命中；命中优先返回 z-index 最高者
     - 仅用于 PBT；实际监听使用 `event.target.closest('.wp-element')`
@@ -247,7 +247,7 @@
     - **Validates: Requirements 6.4, 6.5**
     - 派发不命中坐标的点击，断言新增一个 `.click-effect`；fake timer 推进 2000ms 后断言被移除
 
-- [ ] 11. 实现地图层加载与降级
+- [x] 11. 实现地图层加载与降级
   - [x] 11.1 实现 `initMap(mapConfig)`
     - `imagePath` 为空：直接使用 `backgroundColor`，不设 `background-image`
     - `imagePath` 非空：`new Image()` 预加载；`onload` 设置 `.map.style.backgroundImage = url(...)`；`onerror` 清 image 并 warn
@@ -258,7 +258,7 @@
     - **Validates: Requirements 2.3, 2.4, 11.3**
     - 三条路径分别覆盖：空字符串 / 加载失败（mock Image onerror）/ 加载成功；断言 `.map` 的 `background-color` 与 `background-image` 符合预期
 
-- [ ] 12. 实现生命周期与初始化
+- [x] 12. 实现生命周期与初始化
   - [x] 12.1 实现顶层 `init()` IIFE
     - 顺序：`initMap` → 遍历 `CONFIG.elements` 调 `Factory.createElement` → `Interaction.bindClickHandlers` → 对每个合法元素调 `Scheduler.start`
     - 若 `CONFIG` 非对象或 `CONFIG.elements` 非数组，走 `FALLBACK_CONFIG` 并 warn
@@ -276,19 +276,19 @@
     - 派发 `blur` / `visibilitychange=hidden`：断言所有 timer 被清、`applyFrame` 调用次数在 `maxInterval` 内为 0
     - 再派发 `focus` / `visibilitychange=visible`：断言调度器重新产生 `setTimeout`
 
-- [ ] 13. 完成单文件交付形态与扩展注释
-  - [-] 13.1 合并 `engine.js` 为单文件 HTML
+- [x] 13. 完成单文件交付形态与扩展注释
+  - [x] 13.1 合并 `engine.js` 为单文件 HTML
     - 将 `engine.js` 内容内联到 `wallpaper.html` 的 `<script>` 中（仍按配置区 → 引擎 → 调度器 → 工厂 → 交互 → 生命周期顺序排布）
     - 每个主要模块之间插入注释分隔符（`/* ======================== [模块名] ======================== */`）
     - 使用统一 2 空格缩进，ES6+ 语法（`const/let`、箭头函数、模板字符串）
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.5_
 
-  - [-] 13.2 添加文件头与文件尾注释
+  - [x] 13.2 添加文件头与文件尾注释
     - 文件顶部注释：简短功能说明与使用指南（如何投放到 Lively / Wallpaper Engine）
     - 文件底部 `[扩展指南]` 注释：分别说明「新增一种元素类型」与「新增一种动作」的步骤（对应 design.md「扩展机制」章节）
     - _Requirements: 10.8, 10.9_
 
-- [~] 14. 最终检查点 - 交付前全量验证
+- [x] 14. 最终检查点 - 交付前全量验证
   - 运行 `tests/properties.test.js` 与 `tests/examples.test.js`，确保所有未标注 `*` 跳过的测试全部通过
   - 在 jsdom 中用默认 CONFIG 启动一次 `init()`，用 fake timer 前进 60 秒，断言：三个元素均至少播放过一次非 click_reaction 动作；派发一次元素点击与一次空地点击均正常
   - 确认 `wallpaper.html` 是唯一交付产物（`engine.js` 已内联或可删），无第三方依赖、无外部资源
