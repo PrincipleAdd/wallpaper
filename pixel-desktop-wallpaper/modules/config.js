@@ -13,7 +13,7 @@ const CONFIG = {
 
   // 地图层配置。可修改：imagePath 为空时使用 backgroundColor 纯色兜底。
   map: {
-    imagePath: '',              // 地图背景图路径。可修改：留空则使用纯色。
+    imagePath: './img/background.png',              // 地图背景图路径。可修改：留空则使用纯色。
     backgroundColor: '#2a3a4a', // 备用纯色背景。可修改：任意合法 CSS 颜色。
   },
 
