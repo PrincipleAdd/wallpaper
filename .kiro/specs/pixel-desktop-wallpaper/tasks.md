@@ -40,7 +40,7 @@
     - _Requirements: 1.2, 5.7, 6.3, 7.1–7.7, 9.3_
 
 - [ ] 3. 实现核心纯函数（引擎可测试部分）
-  - [~] 3.1 实现 `resolveFrameDuration(frame, globalFrameRate)`
+  - [x] 3.1 实现 `resolveFrameDuration(frame, globalFrameRate)`
     - `frame.duration` 为正数时原样返回，否则返回 `Math.round(1000 / globalFrameRate)`
     - 始终返回正数
     - _Requirements: 4.2, 4.6_
@@ -50,7 +50,7 @@
     - **Validates: Requirements 4.2, 4.6**
     - 用 `fast-check` 随机生成 `frame.duration`（含 undefined / 0 / 负数 / 正数）与 `frameRate > 0`，断言返回值始终 `> 0` 且符合约定
 
-  - [~] 3.3 实现 `nextFrameIndex(action, currentIndex)`
+  - [x] 3.3 实现 `nextFrameIndex(action, currentIndex)`
     - 非最后一帧：返回 `{ index: currentIndex + 1, ended: false }`
     - 最后一帧且 `loop: true`：返回 `{ index: 0, ended: false }`
     - 最后一帧且 `loop: false`：返回 `{ index: last, ended: true }`
@@ -61,7 +61,7 @@
     - **Validates: Requirements 4.5, 7.7**
     - 随机生成 `frames.length ≥ 1` 与任意合法 `currentIndex`、任意 `loop`，检查三分支全部满足
 
-  - [~] 3.5 实现 `nextState(currentState, event)`
+  - [x] 3.5 实现 `nextState(currentState, event)`
     - 输入状态限定 `idle | animating`，事件 ∈ `{ play, end, interrupt }`
     - `play → animating`、`end → idle`、`interrupt → animating`、未知事件 → 保持原状态
     - _Requirements: 3.4, 3.7_
@@ -71,7 +71,7 @@
     - **Validates: Requirements 3.4**
     - 对任意 `state ∈ {idle, animating}` 与任意字符串事件，断言返回值始终 `∈ {idle, animating}`
 
-  - [~] 3.7 实现 `pickInterval(min, max, rng = Math.random)`
+  - [x] 3.7 实现 `pickInterval(min, max, rng = Math.random)`
     - 用 `Math.min/Math.max` 规范化边界，返回 `[lo, hi]` 闭区间内整数
     - _Requirements: 5.2_
 
@@ -80,7 +80,7 @@
     - **Validates: Requirements 5.2**
     - 随机整数 `min, max` 与受控 `rng ∈ [0,1)`，断言 `min <= out <= max`
 
-  - [~] 3.9 实现 `pickRandomAction(actionMap, rng = Math.random)`
+  - [x] 3.9 实现 `pickRandomAction(actionMap, rng = Math.random)`
     - 过滤掉 `click_reaction`；过滤后为空返回 `null`，否则均匀随机返回一个键
     - _Requirements: 5.3_
 
@@ -89,7 +89,7 @@
     - **Validates: Requirements 5.3**
     - 随机生成 action key 集合（可含/不含 click_reaction、可空），断言返回值属于 `keys ∖ {click_reaction}` 或 `null`，不抛异常
 
-  - [~] 3.11 实现 `validateElementConfig(cfg)`
+  - [x] 3.11 实现 `validateElementConfig(cfg)`
     - 返回 `{ ok, missing }`；`missing` 列出缺失字段（至少检查 `id`、`type`、`actions`）
     - _Requirements: 1.5, 11.1_
 
@@ -98,7 +98,7 @@
     - **Validates: Requirements 1.5, 11.1**
     - 随机生成包含/缺失必需字段的对象，断言两个方向等价性
 
-  - [~] 3.13 实现 `resolveConfigDefaults(cfg, defaults)`
+  - [-] 3.13 实现 `resolveConfigDefaults(cfg, defaults)`
     - 为 `minInterval/maxInterval` 缺失或非正数填充默认值；若 `min > max` 交换并 warn
     - 返回含全部必需字段的规范化配置
     - _Requirements: 5.7, 11.1_
