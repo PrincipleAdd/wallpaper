@@ -31,6 +31,10 @@ body {
   overflow: hidden;
   background: var(--bg-color);
   image-rendering: pixelated;
+  /* 壁纸全局禁用文本选择，避免点击/拖动时出现 I-beam 光标和选中高亮 */
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
 }
 
 /* ============ [2] 三层容器 ============ */
@@ -67,6 +71,11 @@ body {
   transform-origin: center bottom;
   transform: translate(var(--x), var(--y));
   pointer-events: auto;
+  /* 防止元素被选中、拖拽或出现文本光标；cursor 保持默认指针 */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  cursor: default;
 }
 
 .wp-anim {
