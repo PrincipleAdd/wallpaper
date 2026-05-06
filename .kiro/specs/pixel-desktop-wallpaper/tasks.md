@@ -182,13 +182,13 @@
     - 播放一个多帧动作，在第 k 帧将 DOM 从 body 移除，继续推进 fake timer，断言 `applyFrame` 调用次数不再增长
 
 - [ ] 7. 实现随机调度器 Scheduler
-  - [~] 7.1 实现 `start/stop/onActionEnd`
+  - [x] 7.1 实现 `start/stop/onActionEnd`
     - 仅当 `element.state === 'idle'` 时调度；使用 `pickInterval` 与 `pickRandomAction`
     - 动作结束后重新抽取并调度
     - 每个元素独立 `_scheduleTimer`，互不干扰
     - _Requirements: 3.6, 3.8, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6_
 
-  - [~] 7.2 实现 `pauseAll/resumeAll`
+  - [x] 7.2 实现 `pauseAll/resumeAll`
     - 暂停时清除所有 `_scheduleTimer`；恢复时按 idle 元素重新 `start`
     - _Requirements: 9.4, 9.5, 9.6_
 

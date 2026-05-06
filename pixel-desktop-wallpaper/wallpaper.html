@@ -669,8 +669,219 @@
 
       /* ============================================================
        * [随机调度器] Scheduler
+       * ============================================================
+       * 本模块为每个 Element 独立维护一个 setTimeout 句柄（存在
+       * element._scheduleTimer 上），在 idle 期间按 [minInterval,
+       * maxInterval] 随机抽取等待时间，时间到时从该 element 的
+       * actions 中（排除 click_reaction）随机选一个动作交给
+       * Animation.playAction 播放；动作结束后 Animation 会通过
+       * onActionEnd 回调本模块重新排期。
+       *
+       * 设计要点：
+       *   - 各元素 _scheduleTimer 相互独立；清除其中一个不影响其他。
+       *   - 模块内维护 _managedElements: Set 用于 pauseAll/resumeAll
+       *     与 onActionEnd 的「元素是否仍在管理中」判断；调用方通过
+       *     register(element)/deregister(element) 显式管理。
+       *   - pickInterval / pickRandomAction 内容与 engine.js 中的
+       *     同名函数保持一致；此处复刻一份以避免浏览器运行时依赖
+       *     engine.js。
+       *   - pauseAll 把所有 _scheduleTimer 清空并置 _paused = true；
+       *     resumeAll 对 state === 'idle' 的元素重新 start，对
+       *     state === 'animating' 的元素不干预（由 Animation.resumeAll
+       *     处理）。
+       *   - 若 pickRandomAction 返回 null（例如元素只有 click_reaction
+       *     或 actions 为空），保持 idle 并延迟后再次调度，不调用
+       *     Animation.playAction。
        * ============================================================ */
-      // 后续任务将在此填充。
+      const Scheduler = (() => {
+        'use strict';
+
+        /**
+         * 在闭区间 [min, max] 内均匀抽取一个整数等待时间（毫秒）。
+         * 内容与 engine.js 中同名函数保持一致。
+         */
+        const pickInterval = (min, max, rng = Math.random) => {
+          const sanitize = (v) => (typeof v === 'number' && isFinite(v)) ? v : 0;
+          const a = sanitize(min);
+          const b = sanitize(max);
+          const lo = Math.min(a, b);
+          const hi = Math.max(a, b);
+          return Math.floor(lo + rng() * (hi - lo + 1));
+        };
+
+        /**
+         * 从 actionMap 中随机选一个动作名，排除 'click_reaction'；
+         * 过滤后为空返回 null，不抛异常。
+         * 内容与 engine.js 中同名函数保持一致。
+         */
+        const pickRandomAction = (actionMap, rng = Math.random) => {
+          if (!actionMap || typeof actionMap !== 'object') return null;
+          const names = Object.keys(actionMap).filter((n) => n !== 'click_reaction');
+          if (names.length === 0) return null;
+          return names[Math.floor(rng() * names.length)];
+        };
+
+        // 受本调度器管理的元素集合。只有在此集合中的元素才会在
+        // pauseAll/resumeAll 时被统一处理，以及在 onActionEnd 时被
+        // 重新排期。
+        const _managedElements = new Set();
+
+        // 模块级暂停标志。为 true 时 start 的 fire 回调会拒绝调用
+        // Animation.playAction，也不会重新排期。
+        let _paused = false;
+
+        /**
+         * 将元素纳入 Scheduler 的统一管理。Factory 在创建元素时应
+         * 调用本方法。register 本身不启动调度，启动需再调 start。
+         */
+        const register = (element) => {
+          if (!element) return;
+          _managedElements.add(element);
+        };
+
+        /**
+         * 从管理中移除元素，并清除其 _scheduleTimer。调用方在销毁
+         * 元素时应显式调用，避免 onActionEnd 再次为其排期。
+         */
+        const deregister = (element) => {
+          if (!element) return;
+          stop(element);
+          _managedElements.delete(element);
+        };
+
+        /**
+         * 为某个元素启动一次随机调度。
+         *
+         * - 仅当 element.state === 'idle' 时才会真正排期；其它状态
+         *   下直接返回（animating 下再次调度会造成重复触发）。
+         * - 若模块级 _paused 为 true，亦直接返回。
+         * - 若 element._scheduleTimer 字段不存在，会初始化为 null。
+         * - 先清除元素已有 _scheduleTimer（如果有），确保每次 start
+         *   只产生一个在飞 timer。
+         * - fire 回调里先检查 _paused / state，再通过 pickRandomAction
+         *   选一个动作；返回 null 时仍保持 idle 并重新调度（延迟再
+         *   等一次）。
+         * - 选到动作后调用 Animation.playAction，由 Animation 负责
+         *   在动作结束时通过 Scheduler.onActionEnd 回调本模块。
+         */
+        const start = (element) => {
+          if (!element) return;
+          if (_paused) return;
+          if (element.state !== 'idle') return;
+
+          // 确保字段存在；并清除可能残留的上一个 timer。
+          if (element._scheduleTimer === undefined) {
+            element._scheduleTimer = null;
+          }
+          if (element._scheduleTimer !== null) {
+            clearTimeout(element._scheduleTimer);
+            element._scheduleTimer = null;
+          }
+
+          const wait = pickInterval(element.minInterval, element.maxInterval);
+          element._scheduleTimer = setTimeout(() => {
+            // timer 已触发，先清引用（允许后续再次排期覆盖）
+            element._scheduleTimer = null;
+
+            // 保护性检查：暂停中不触发动作
+            if (_paused) return;
+            // 保护性检查：元素已不在管理中（例如已 deregister）
+            if (!_managedElements.has(element)) return;
+            // 保护性检查：元素此刻必须仍是 idle
+            if (element.state !== 'idle') return;
+
+            const actionName = pickRandomAction(element.actions);
+            if (actionName === null) {
+              // 没有可触发的非 click_reaction 动作：保持待机，延迟后再试。
+              start(element);
+              return;
+            }
+
+            // 通过 Animation 播放动作；动作结束后 Animation 会回调 onActionEnd。
+            if (typeof Animation !== 'undefined'
+                && Animation
+                && typeof Animation.playAction === 'function') {
+              Animation.playAction(element, actionName);
+            }
+          }, wait);
+        };
+
+        /**
+         * 停止某个元素的待机调度。清 _scheduleTimer 并置 null；
+         * 不影响 Animation 当前可能正在播放的动作。
+         */
+        const stop = (element) => {
+          if (!element) return;
+          if (element._scheduleTimer !== null && element._scheduleTimer !== undefined) {
+            clearTimeout(element._scheduleTimer);
+          }
+          element._scheduleTimer = null;
+        };
+
+        /**
+         * 由 Animation 在动作播放结束时回调。
+         * - 防御性地清 _scheduleTimer（理论上动画期间不应有 idle 调度）。
+         * - 若元素已被 deregister / 模块已暂停 / 状态非 idle，则不再排期。
+         * - 否则调用 start(element) 重新抽取等待时间。
+         */
+        const onActionEnd = (element) => {
+          if (!element) return;
+          // 防御性清 timer
+          if (element._scheduleTimer !== null && element._scheduleTimer !== undefined) {
+            clearTimeout(element._scheduleTimer);
+            element._scheduleTimer = null;
+          }
+          if (!_managedElements.has(element)) return;
+          if (_paused) return;
+          start(element);
+        };
+
+        /**
+         * 暂停所有元素的随机调度：清除所有 _scheduleTimer 并置 null，
+         * 设置模块级 _paused = true；Animation 的暂停由 Animation.pauseAll
+         * 负责，本模块不接触 _currentHandle。
+         */
+        const pauseAll = () => {
+          _paused = true;
+          _managedElements.forEach((el) => {
+            if (!el) return;
+            if (el._scheduleTimer !== null && el._scheduleTimer !== undefined) {
+              clearTimeout(el._scheduleTimer);
+            }
+            el._scheduleTimer = null;
+          });
+        };
+
+        /**
+         * 恢复调度：_paused = false，对 state === 'idle' 的元素调用
+         * start 重新排期；state === 'animating' 的元素不干预（其
+         * 动画由 Animation.resumeAll 处理，动画结束时会通过
+         * onActionEnd 回到正常调度）。
+         */
+        const resumeAll = () => {
+          _paused = false;
+          _managedElements.forEach((el) => {
+            if (!el) return;
+            if (el.state === 'idle') {
+              start(el);
+            }
+          });
+        };
+
+        return {
+          start,
+          stop,
+          onActionEnd,
+          register,
+          deregister,
+          pauseAll,
+          resumeAll,
+        };
+      })();
+      // 暴露到 window 以便在 jsdom 内部做自检/测试时可访问。
+      if (typeof window !== 'undefined') {
+        window.Scheduler = Scheduler;
+      }
 
       /* ============================================================
        * [元素工厂] Factory
