@@ -248,7 +248,7 @@
     - 派发不命中坐标的点击，断言新增一个 `.click-effect`；fake timer 推进 2000ms 后断言被移除
 
 - [ ] 11. 实现地图层加载与降级
-  - [-] 11.1 实现 `initMap(mapConfig)`
+  - [x] 11.1 实现 `initMap(mapConfig)`
     - `imagePath` 为空：直接使用 `backgroundColor`，不设 `background-image`
     - `imagePath` 非空：`new Image()` 预加载；`onload` 设置 `.map.style.backgroundImage = url(...)`；`onerror` 清 image 并 warn
     - _Requirements: 2.2, 2.3, 2.4, 11.3_
@@ -259,13 +259,13 @@
     - 三条路径分别覆盖：空字符串 / 加载失败（mock Image onerror）/ 加载成功；断言 `.map` 的 `background-color` 与 `background-image` 符合预期
 
 - [ ] 12. 实现生命周期与初始化
-  - [~] 12.1 实现顶层 `init()` IIFE
+  - [x] 12.1 实现顶层 `init()` IIFE
     - 顺序：`initMap` → 遍历 `CONFIG.elements` 调 `Factory.createElement` → `Interaction.bindClickHandlers` → 对每个合法元素调 `Scheduler.start`
     - 若 `CONFIG` 非对象或 `CONFIG.elements` 非数组，走 `FALLBACK_CONFIG` 并 warn
     - 元素总数超过 `MAX_ELEMENTS = 10` 时 warn 但仍继续
     - _Requirements: 9.2, 10.2, 11.1_
 
-  - [~] 12.2 绑定失焦/聚焦事件
+  - [x] 12.2 绑定失焦/聚焦事件
     - `document.addEventListener('visibilitychange', ...)`：`hidden` 时 `Animation.pauseAll()` + `Scheduler.pauseAll()`；`visible` 时对应 `resumeAll`
     - `window.addEventListener('blur', pauseAll)` 与 `'focus', resumeAll`
     - _Requirements: 9.4, 9.5, 9.6_

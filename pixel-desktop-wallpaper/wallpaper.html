@@ -1349,8 +1349,187 @@
 
       /* ============================================================
        * [生命周期 & 初始化] init
+       * ============================================================
+       * 作为全文件最后一块集成逻辑，本模块以一个顶层 IIFE 完成：
+       *   1) CONFIG 健壮性检查（非对象或 elements 非数组 → 走
+       *      FALLBACK_CONFIG，并 warn）；
+       *   2) 调用 initMap(CONFIG.map) 设置地图层背景（含 imagePath
+       *      加载失败回退）；
+       *   3) 遍历 CONFIG.elements，对每条调用 Factory.createElement，
+       *      收集非 null 的运行期元素到 runtimeElements 数组；若
+       *      数量超过 MAX_ELEMENTS(=10) 仅 warn，仍继续运行；
+       *   4) 调用 Interaction.bindClickHandlers(runtimeElements) 绑定
+       *      全局点击分流（命中元素 / 空地分别处理）；
+       *   5) 对每个 runtimeElements 中的元素调用 Scheduler.start，
+       *      启动各自独立的随机调度循环。
+       *
+       * 失焦/聚焦：
+       *   - document 的 'visibilitychange' 与 window 的 'blur'/'focus'
+       *     各负担一半兼容性（Lively / Wallpaper Engine 在不同宿主下
+       *     可能只触发其中一组）；两套回调行为一致，均走同一组
+       *     pause / resume 实现。
+       *   - resume 时先调 Animation.resumeAll 再调 Scheduler.resumeAll，
+       *     避免 Scheduler 恢复后立刻抽到新动作，挤占仍处暂停态的
+       *     Animation 帧。
+       *   - 用模块级 _paused 标志避免重复 pauseAll / resumeAll（例如
+       *     blur 紧接着 visibilitychange=hidden 相继触发）。
+       *
+       * 其它：
+       *   - <script> 挂在 <body> 末尾，body 与三层容器此刻已在 DOM
+       *     中，init 直接以 IIFE 形式同步执行；无需等待 DOMContentLoaded。
+       *   - 将 runtimeElements 暴露到 window.__wp_elements__，便于
+       *     在 jsdom 内做自检或运行期调试。
        * ============================================================ */
-      // 后续任务将在此填充。
+      (function init() {
+        'use strict';
+
+        /**
+         * 内置最小可运行兜底配置：空元素列表 + 默认帧率 + 兜底颜色。
+         * 仅在外部 CONFIG 缺失或结构异常时启用，保证页面不崩。
+         */
+        const FALLBACK_CONFIG = {
+          frameRate: 10,
+          pixelScale: 3,
+          map: { imagePath: '', backgroundColor: '#2a3a4a' },
+          defaultMinInterval: 3000,
+          defaultMaxInterval: 15000,
+          elements: [],
+        };
+
+        // 默认上限：仅做提示用途，不强制截断。
+        const MAX_ELEMENTS = 10;
+
+        // 1) CONFIG 健壮性检查：非对象或 elements 非数组 → 走 FALLBACK。
+        let effectiveConfig = (typeof CONFIG === 'object' && CONFIG !== null) ? CONFIG : null;
+        if (!effectiveConfig || !Array.isArray(effectiveConfig.elements)) {
+          console.warn(
+            '[pixel-desktop-wallpaper] init: CONFIG 不存在或 CONFIG.elements 非数组，' +
+            '已回退到内置 FALLBACK_CONFIG（空元素列表）。'
+          );
+          effectiveConfig = FALLBACK_CONFIG;
+          // 替换全局 CONFIG 引用，使后续模块（Factory/Animation）看到的也是 fallback。
+          // 注意：CONFIG 是 const，这里用 window 暴露形式同步给测试/调试使用。
+          if (typeof window !== 'undefined') {
+            window.CONFIG = effectiveConfig;
+          }
+        }
+
+        console.log('[pixel-desktop-wallpaper] init 开始：准备创建元素与启动调度。');
+
+        // 2) 初始化地图层（纯色兜底 + 可选图片异步加载）。
+        try {
+          initMap(effectiveConfig.map);
+        } catch (err) {
+          console.warn(
+            '[pixel-desktop-wallpaper] init: initMap 抛出异常，已忽略：' +
+            (err && err.message)
+          );
+        }
+
+        // 3) 遍历 elements，逐条创建运行期元素；失败项由 Factory 自行 warn 并返回 null，
+        //    这里只需要过滤掉 null 即可。
+        const runtimeElements = [];
+        const cfgList = Array.isArray(effectiveConfig.elements) ? effectiveConfig.elements : [];
+        for (let i = 0; i < cfgList.length; i += 1) {
+          const el = Factory.createElement(cfgList[i]);
+          if (el) runtimeElements.push(el);
+        }
+
+        if (runtimeElements.length > MAX_ELEMENTS) {
+          console.warn(
+            '[pixel-desktop-wallpaper] init: 运行期元素数量为 ' + runtimeElements.length +
+            '，超过建议上限 MAX_ELEMENTS=' + MAX_ELEMENTS + '；仍继续运行。'
+          );
+        }
+
+        // 4) 绑定点击分流（内部只需绑定一次；多次调用只更新 id→element 映射）。
+        Interaction.bindClickHandlers(runtimeElements);
+
+        // 5) 启动各元素的随机调度；Scheduler.start 内部会为 idle 元素抽取等待时间。
+        for (let i = 0; i < runtimeElements.length; i += 1) {
+          Scheduler.start(runtimeElements[i]);
+        }
+
+        // 暴露运行期元素列表，便于在 jsdom / 浏览器控制台里做自检与调试。
+        if (typeof window !== 'undefined') {
+          window.__wp_elements__ = runtimeElements;
+        }
+
+        /* -------------------------------------------------------------
+         * 失焦 / 聚焦：统一经由 _pause / _resume 走同一组入口，用
+         * _paused 标志避免重复触发。
+         * ------------------------------------------------------------- */
+
+        // 模块级暂停标志：true 代表目前处于「已暂停」状态，
+        // 此时再次收到 pause 事件应忽略；resume 亦同理。
+        let _paused = false;
+
+        const _pause = () => {
+          if (_paused) return;
+          _paused = true;
+          // 先停动画帧 timer，再停调度 timer；两者相互独立，顺序仅
+          // 为保持与 resume 对称（resume 时先恢复动画、再恢复调度）。
+          if (typeof Animation !== 'undefined' && Animation && typeof Animation.pauseAll === 'function') {
+            Animation.pauseAll();
+          }
+          if (typeof Scheduler !== 'undefined' && Scheduler && typeof Scheduler.pauseAll === 'function') {
+            Scheduler.pauseAll();
+          }
+        };
+
+        const _resume = () => {
+          if (!_paused) return;
+          _paused = false;
+          // 先让在播动画继续，再让调度恢复，避免 Scheduler 一恢复
+          // 立刻为仍处于 animating 的元素（此刻 Animation 还没 resume）
+          // 做出错误排期。
+          if (typeof Animation !== 'undefined' && Animation && typeof Animation.resumeAll === 'function') {
+            Animation.resumeAll();
+          }
+          if (typeof Scheduler !== 'undefined' && Scheduler && typeof Scheduler.resumeAll === 'function') {
+            Scheduler.resumeAll();
+          }
+        };
+
+        if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+          document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+              _pause();
+            } else if (document.visibilityState === 'visible') {
+              _resume();
+            }
+          });
+        }
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+          window.addEventListener('blur', _pause);
+          window.addEventListener('focus', _resume);
+        }
+
+        console.log(
+          '[pixel-desktop-wallpaper] init 完成：共创建 ' + runtimeElements.length +
+          ' 个元素，已启动调度与失焦/聚焦监听。'
+        );
+      })();
+
+      /* ============================================================
+       * [扩展指南]
+       * - 新增一种元素类型（例如 bird）：
+       *   1) 在 <style> 中加入 .wp-bird 及其 .part-<name> 视觉样式；
+       *      可选地在 :root 声明 --c-bird-* 调色板变量。
+       *   2) 在 CONFIG.elements 末尾追加一条 { id, type: 'bird', name,
+       *      x, y, color, minInterval, maxInterval, actions: { idle,
+       *      click_reaction, ... } }；idle 设 loop: true，其余动作
+       *      设 loop: false。
+       *   3) 如需让新类型自动挂载对应 .part-<name> 子节点，可在
+       *      Factory.PARTS_BY_TYPE 中追加 'bird': ['body', 'wing', ...]；
+       *      若省略此步，引擎仍可创建根节点，只是无子部件视觉。
+       *
+       * - 新增一种动作（例如给 cat 加 stretch）：
+       *   1) 在对应 CONFIG.elements[i].actions 中新增键，value 为
+       *      { loop: false, frames: [ { duration, transform, parts } ... ] }；
+       *   2) 随机调度器会自动把它纳入可选集合（名为 click_reaction
+       *      的动作仅由点击触发，不会被随机选中）。
+       * ============================================================ */
     </script>
   </body>
 </html>
