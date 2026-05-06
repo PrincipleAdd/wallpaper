@@ -16,8 +16,8 @@
  *     暂停时 clearTimeout 并记录 pausedRemaining，恢复时以
  *     pausedRemaining 作为本帧剩余时间继续推进。
  *   - 本模块内定义两个纯函数（resolveFrameDuration /
- *     nextFrameIndex），同名函数也出现在 ../../dev/engine.js
- *     中，两份保持语义一致。浏览器端不加载 engine.js。
+ *     nextFrameIndex），保持纯净（不触 DOM / Date / 随机源），
+ *     便于未来在 jsdom 环境下通过 window.Animation 做属性测试。
  * ============================================================ */
 const Animation = (() => {
   'use strict';

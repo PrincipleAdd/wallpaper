@@ -18,7 +18,6 @@
 │       ├── interaction.js      # [交互层]
 │       └── init.js             # [地图层初始化 + 生命周期 & 初始化]
 ├── dev/                        # 开发辅助文件（不会被壁纸宿主扫描）
-│   ├── engine.js               # 核心纯函数副本，供 Node + fast-check 属性测试使用
 │   ├── package.json            # dev 依赖：fast-check, jsdom
 │   ├── package-lock.json
 │   └── tests/
@@ -61,9 +60,9 @@ npm install
 # 未来：npm test  # 运行 fast-check 属性测试
 ```
 
-`dev/engine.js` 中的纯函数与 `pixel-desktop-wallpaper/modules/*.js` 中
-的同名函数内容一致，用于 Node + fast-check 的属性测试。壁纸运行时不加载
-`engine.js`。
+属性测试（PBT）将通过 jsdom 加载 `pixel-desktop-wallpaper/wallpaper.html`，
+然后从 `window.Animation` / `window.Scheduler` / `window.Factory` 等
+对象上取用纯函数；不需要为它们维护单独的副本文件。
 
 ## 扩展
 
