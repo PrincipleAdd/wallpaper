@@ -1112,8 +1112,173 @@
 
       /* ============================================================
        * [交互层] Interaction
+       * ============================================================
+       * 本模块负责监听视口范围内的点击事件，并按命中/未命中分流：
+       *   - 命中某个 .wp-element：阻止事件继续冒泡，并强制播放该
+       *     元素的 click_reaction 动作（先 stopAction 再 playAction）。
+       *   - 未命中任何元素（target.closest('.wp-element') 返回 null）：
+       *     在 .element-layer 下插入一个 .click-effect 节点，位置由
+       *     CSS 变量 --x / --y 驱动（使用 event.clientX/clientY 作
+       *     视口坐标），2000ms 后自动从 DOM 移除。
+       *
+       * 设计要点：
+       *   - window click 监听使用捕获阶段（useCapture=true），以便
+       *     在冒泡被 element 自身 stopPropagation 之前看到原始事件。
+       *   - 多次调用 bindClickHandlers 不会重复绑定监听，仅同步内
+       *     部 id → element 映射（_clickElements）。
+       *   - 额外暴露 setElements(elements)，允许初始化之后动态增
+       *     减元素而不必重新绑定监听。
+       *   - 同时提供一份纯几何版 hitTest(clickX, clickY, elements,
+       *     hitSize=32)，仅供属性测试使用；运行期点击分流实际走
+       *     event.target.closest('.wp-element')。
+       *   - window / document 不可用时（例如 SSR / 非浏览器环境）
+       *     bindClickHandlers 静默返回。
        * ============================================================ */
-      // 后续任务将在此填充。
+      const Interaction = (() => {
+        'use strict';
+
+        /**
+         * 纯几何版命中测试。仅用于属性测试，不参与实际点击分流。
+         *
+         * 规则：
+         *   - 每个元素视为以 (x, y) 为左上角、hitSize×hitSize 的矩形
+         *     命中框（hitSize 默认 32，对应 .wp-element 的 32×32 基础
+         *     尺寸；这里使用逻辑命中框便于坐标计算）。
+         *   - 采用左闭右开区间：clickX ∈ [x, x + hitSize) 且
+         *     clickY ∈ [y, y + hitSize) 视为命中。
+         *   - 若同时命中多个元素，返回数组中索引最大者（约定数组
+         *     越靠后 z-index 越高）。
+         *   - 任意不合法输入（非数组 / 非有限数）返回 null，不抛异常。
+         *
+         * @param {number} clickX 点击 X 坐标。
+         * @param {number} clickY 点击 Y 坐标。
+         * @param {Array<{x:number, y:number}>} elements 元素列表。
+         * @param {number} [hitSize=32] 命中框边长（正数）。
+         * @returns {Object|null} 命中元素对象，或 null。
+         */
+        const hitTest = (clickX, clickY, elements, hitSize = 32) => {
+          if (!Array.isArray(elements) || elements.length === 0) return null;
+          if (typeof clickX !== 'number' || !isFinite(clickX)) return null;
+          if (typeof clickY !== 'number' || !isFinite(clickY)) return null;
+          const size = (typeof hitSize === 'number' && isFinite(hitSize) && hitSize > 0)
+            ? hitSize
+            : 32;
+          // 从末尾向前遍历，命中即返回（等价于取数组中靠后者 / z-index 更高者）
+          for (let i = elements.length - 1; i >= 0; i -= 1) {
+            const el = elements[i];
+            if (!el) continue;
+            const ex = (typeof el.x === 'number' && isFinite(el.x)) ? el.x : 0;
+            const ey = (typeof el.y === 'number' && isFinite(el.y)) ? el.y : 0;
+            if (clickX >= ex && clickX < ex + size
+                && clickY >= ey && clickY < ey + size) {
+              return el;
+            }
+          }
+          return null;
+        };
+
+        // 模块内部维护的 id → 运行期 element 映射。
+        // 用于在 window click handler 中通过 data-id 反查对应 element。
+        const _clickElements = new Map();
+
+        // 是否已绑定 window click 监听；用于避免重复 addEventListener。
+        let _bound = false;
+
+        /**
+         * 同步元素列表到内部 Map（仅更新映射，不绑定监听器）。
+         * 先 clear 再按当前数组重建，以支持动态增减元素。
+         */
+        const setElements = (elements) => {
+          _clickElements.clear();
+          if (!Array.isArray(elements)) return;
+          for (let i = 0; i < elements.length; i += 1) {
+            const el = elements[i];
+            if (el && typeof el.id === 'string' && el.id.length > 0) {
+              _clickElements.set(el.id, el);
+            }
+          }
+        };
+
+        /**
+         * 捕获阶段的 window click 监听回调。
+         * - 命中元素：stopPropagation 后调用 Animation.stopAction →
+         *   Animation.playAction(element, 'click_reaction')。
+         * - 未命中：在 .element-layer 下插入 .click-effect，2000ms 后移除。
+         */
+        const _onClick = (event) => {
+          const target = event && event.target;
+          if (!target || typeof target.closest !== 'function') return;
+
+          const hitNode = target.closest('.wp-element');
+          if (hitNode) {
+            // 命中元素：阻止后续冒泡产生 .click-effect
+            if (typeof event.stopPropagation === 'function') {
+              event.stopPropagation();
+            }
+            const id = hitNode.getAttribute && hitNode.getAttribute('data-id');
+            const element = id ? _clickElements.get(id) : null;
+            if (!element) return;
+            if (typeof Animation !== 'undefined' && Animation) {
+              if (typeof Animation.stopAction === 'function') {
+                Animation.stopAction(element);
+              }
+              if (typeof Animation.playAction === 'function') {
+                // 若 click_reaction 不存在，playAction 会 warn 并返回 null（已有容错）
+                Animation.playAction(element, 'click_reaction');
+              }
+            }
+            return;
+          }
+
+          // 未命中：在 .element-layer 下插入点击特效节点
+          if (typeof document === 'undefined') return;
+          const layer = document.querySelector('.element-layer');
+          if (!layer) return;
+          const cx = (typeof event.clientX === 'number' && isFinite(event.clientX))
+            ? event.clientX
+            : 0;
+          const cy = (typeof event.clientY === 'number' && isFinite(event.clientY))
+            ? event.clientY
+            : 0;
+          const effect = document.createElement('div');
+          effect.className = 'click-effect';
+          effect.style.setProperty('--x', cx + 'px');
+          effect.style.setProperty('--y', cy + 'px');
+          layer.appendChild(effect);
+          setTimeout(() => {
+            if (effect.parentNode) {
+              effect.parentNode.removeChild(effect);
+            }
+          }, 2000);
+        };
+
+        /**
+         * 绑定点击监听并同步元素映射。
+         *
+         * - 若 window / document 不可用则静默返回。
+         * - 无论调用多少次，都先 setElements(elements) 更新映射；
+         *   监听器只在首次调用时绑定一次。
+         *
+         * @param {Array<Object>} elements 运行期元素数组（含 id / dom）。
+         */
+        const bindClickHandlers = (elements) => {
+          if (typeof window === 'undefined' || typeof document === 'undefined') return;
+          setElements(elements);
+          if (_bound) return;
+          window.addEventListener('click', _onClick, true);
+          _bound = true;
+        };
+
+        return {
+          hitTest,
+          bindClickHandlers,
+          setElements,
+        };
+      })();
+      // 暴露到 window 以便在 jsdom 内部做自检/测试时可访问。
+      if (typeof window !== 'undefined') {
+        window.Interaction = Interaction;
+      }
 
       /* ============================================================
        * [生命周期 & 初始化] init

@@ -226,12 +226,12 @@
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 10. 实现交互层 Interaction
-  - [~] 10.1 实现 `hitTest(clickX, clickY, elements)` 纯函数
+  - [x] 10.1 实现 `hitTest(clickX, clickY, elements)` 纯函数
     - 根据元素 `x/y/width/height` 判断命中；命中优先返回 z-index 最高者
     - 仅用于 PBT；实际监听使用 `event.target.closest('.wp-element')`
     - _Requirements: 6.1, 6.2_
 
-  - [~] 10.2 实现 `bindClickHandlers(elements)`
+  - [x] 10.2 实现 `bindClickHandlers(elements)`
     - 在 `window` 上绑定 `click` 监听
     - 命中元素：`event.stopPropagation()`，`Animation.playAction(el, 'click_reaction')`（若当前在 animating 则先 stopAction 再强制播放）
     - 未命中：在 `.element-layer` 下插入 `<div class="click-effect" style="--x:..;--y:..;">`，`setTimeout` 2000ms 后移除
