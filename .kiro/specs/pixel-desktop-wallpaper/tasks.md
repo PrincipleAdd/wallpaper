@@ -18,13 +18,13 @@
   - _Requirements: 10.1, 10.2, 10.3, 10.8_
 
 - [ ] 2. 实现配置区 CONFIG 与默认值
-  - [~] 2.1 声明 CONFIG 常量与顶层字段
+  - [x] 2.1 声明 CONFIG 常量与顶层字段
     - 在 `wallpaper.html` 的 `<script>` 最顶端以 `const CONFIG = { ... }` 声明
     - 顶层字段：`frameRate: 10`、`pixelScale: 3`、`map: { imagePath: '', backgroundColor: '#2a3a4a' }`、`defaultMinInterval: 3000`、`defaultMaxInterval: 15000`、`elements: []`
     - 用注释分隔符标注 `[配置区]` 区块开始
     - _Requirements: 1.1, 1.2, 1.3, 1.7, 2.3, 5.7, 9.3, 10.3_
 
-  - [~] 2.2 填充 cat、person、tree 三个默认元素配置
+  - [x] 2.2 填充 cat、person、tree 三个默认元素配置
     - `cat-01`：四个动作 `idle/walk/sleep/click_reaction`，帧数据按 design.md「小猫 cat（4 动作）」章节填写
     - `person-01`：三个动作 `idle/walk/click_reaction`，帧数据按 design.md「小人 person（3 动作）」章节填写
     - `tree-01`：三个动作 `idle/sway/click_reaction`，帧数据按 design.md「树 tree（3 动作）」章节填写
