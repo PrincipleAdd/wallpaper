@@ -1,0 +1,14 @@
+{
+  "name": "pixel-desktop-wallpaper",
+  "version": "0.1.0",
+  "private": true,
+  "description": "像素风动态桌面壁纸（单文件 HTML），含基于 fast-check 的属性测试",
+  "type": "commonjs",
+  "scripts": {
+    "test": "echo \"测试命令将在后续任务中配置\" && exit 0"
+  },
+  "devDependencies": {
+    "fast-check": "^3.23.2",
+    "jsdom": "^24.1.3"
+  }
+}

@@ -1,0 +1,44 @@
+<!--
+  pixel-desktop-wallpaper
+  ----------------------------------------------------------------
+  像素风动态桌面壁纸（单文件 HTML），用于 Lively Wallpaper /
+  Wallpaper Engine 等宿主程序。采用严格三层结构（地图层 / 元素层 /
+  交互层），以纯原生 HTML + CSS + JavaScript 实现，无第三方依赖。
+
+  页面在一张静态像素地图之上散布若干独立小元素（小猫、小人、树等），
+  它们按各自节奏随机播放动作，并在被点击时给出轻度反馈。整体风格
+  低存在感、慢节奏，旨在陪伴用户工作而不喧宾夺主。
+
+  使用方法：
+    将本 HTML 文件直接投放到 Lively Wallpaper 或 Wallpaper Engine
+    作为网页类型壁纸即可运行。所有可调参数集中在 <script> 最上方
+    的 CONFIG 对象中。
+
+  （本文件当前为任务 1 骨架阶段，CSS / JS 细节将在后续任务中逐步填充。）
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pixel Desktop Wallpaper</title>
+    <style>
+      /* 后续任务将在此填充：基础样式、三层容器、元素视觉、点击特效等。 */
+    </style>
+  </head>
+  <body>
+    <!-- 三层结构中的 DOM 容器将在任务 5 中补齐：
+         <div class="map"></div>
+         <div class="element-layer"></div>
+    -->
+    <script>
+      // 后续任务将在此按顺序填充：
+      //   [配置区] CONFIG
+      //   [核心动画引擎] Animation
+      //   [随机调度器] Scheduler
+      //   [元素工厂] Factory
+      //   [交互层] Interaction
+      //   [生命周期 & 初始化] init
+    </script>
+  </body>
+</html>
