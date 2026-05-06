@@ -108,7 +108,7 @@
   - 确保 `engine.js` 在 Node 与浏览器下都可加载（无 `window` 引用错误）
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 5. 实现 DOM/CSS 结构与基础样式
+- [x] 5. 实现 DOM/CSS 结构与基础样式
   - [x] 5.1 在 `<head><style>` 中写入基础样式与 CSS 变量
     - 声明 `:root` 变量：`--scale`、`--bg-color`、`--c-cat-body`、`--c-cat-ear`、`--c-person-body`、`--c-person-head`、`--c-tree-trunk`、`--c-tree-crown`、`--c-click-effect`（总量 ≤ 16）
     - `html, body` 样式：`margin/padding: 0`、`width/height: 100vw/100vh`、`overflow: hidden`、`background: var(--bg-color)`、`image-rendering: pixelated`
@@ -146,7 +146,7 @@
     - 断言根变量数量 ≤ 16
     - _Requirements: 2.1, 2.5, 2.7, 8.1, 8.4, 8.6_
 
-- [ ] 6. 实现核心动画引擎 Animation
+- [x] 6. 实现核心动画引擎 Animation
   - [x] 6.1 实现 `applyFrame(element, frame)`
     - 仅写入 `element.dom.style.transform`、`element.dom.style.opacity`
     - 若 `frame.parts` 存在，将每个子部件的视觉属性通过 CSS 变量或 `style.transform` 写入对应 `.part-<name>` 节点
@@ -181,7 +181,7 @@
     - **Validates: Requirements 11.4**
     - 播放一个多帧动作，在第 k 帧将 DOM 从 body 移除，继续推进 fake timer，断言 `applyFrame` 调用次数不再增长
 
-- [ ] 7. 实现随机调度器 Scheduler
+- [x] 7. 实现随机调度器 Scheduler
   - [x] 7.1 实现 `start/stop/onActionEnd`
     - 仅当 `element.state === 'idle'` 时调度；使用 `pickInterval` 与 `pickRandomAction`
     - 动作结束后重新抽取并调度
@@ -202,7 +202,7 @@
     - **Validates: Requirements 3.8, 5.6**
     - 随机生成两个元素 A/B，随机对 A 执行 `playAction/stopAction/click`，断言 B 的 `state/_currentHandle/_scheduleTimer` 值前后一致
 
-- [ ] 8. 实现元素工厂 Factory
+- [x] 8. 实现元素工厂 Factory
   - [x] 8.1 实现 `createElement(elementConfig)`
     - 调用 `validateElementConfig`；不合法时 `console.warn` 并返回 `null`
     - 调用 `resolveConfigDefaults` 规范化；`min > max` 时交换并 warn
@@ -221,7 +221,7 @@
     - **Validates: Requirements 10.6, 10.7**
     - 随机生成任意字符串作为 `type`（含汉字、Unicode、超长串），断言 `createElement` 不抛、`playAction` 对其 actions 正常播放
 
-- [~] 9. 检查点 - 引擎 + 调度器 + 工厂集成
+- [x] 9. 检查点 - 引擎 + 调度器 + 工厂集成
   - 在 `init()` 中组装 Factory → Scheduler 链路，手动给一个元素 `Scheduler.start`，观察其自主运行
   - Ensure all tests pass, ask the user if questions arise.
 

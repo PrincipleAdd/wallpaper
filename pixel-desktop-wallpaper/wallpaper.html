@@ -338,6 +338,10 @@
           },
         ],
       };
+      // 暴露到 window 以便在 jsdom 内部做自检/测试时可访问。
+      if (typeof window !== 'undefined') {
+        window.CONFIG = CONFIG;
+      }
 
       /* ============================================================
        * [核心动画引擎] Animation
