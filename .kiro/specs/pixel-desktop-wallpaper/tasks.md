@@ -203,7 +203,7 @@
     - 随机生成两个元素 A/B，随机对 A 执行 `playAction/stopAction/click`，断言 B 的 `state/_currentHandle/_scheduleTimer` 值前后一致
 
 - [ ] 8. 实现元素工厂 Factory
-  - [~] 8.1 实现 `createElement(elementConfig)`
+  - [x] 8.1 实现 `createElement(elementConfig)`
     - 调用 `validateElementConfig`；不合法时 `console.warn` 并返回 `null`
     - 调用 `resolveConfigDefaults` 规范化；`min > max` 时交换并 warn
     - 创建 `div.wp-element.wp-<type>` 根节点与 `.part.part-<name>` 子节点，设置 `--x/--y`
