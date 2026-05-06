@@ -1281,6 +1281,73 @@
       }
 
       /* ============================================================
+       * [地图层初始化] initMap
+       * ============================================================
+       * 作为 init 阶段的辅助模块，在 IIFE 顶层被最先调用。本模块
+       * 负责根据 CONFIG.map 设置 .map 元素的背景：
+       *   - 无论走哪条分支，都先把 background-color 写成 mapConfig.
+       *     backgroundColor（若非字符串则回退到默认 '#2a3a4a'），
+       *     确保在图片未加载、加载失败或直接不加载图片时，地图
+       *     始终有纯色兜底。
+       *   - 若 imagePath 为空字符串或非字符串：不触碰 background-
+       *     image，直接返回。
+       *   - 若 imagePath 为非空字符串：构造 new Image() 异步预加载。
+       *     onload 时将 .map.style.backgroundImage 设为
+       *     url('encodedPath')，并设置 backgroundSize: cover、
+       *     backgroundRepeat: no-repeat、backgroundPosition: center；
+       *     onerror 时不写 background-image（保持纯色），并在
+       *     控制台 warn 提示加载失败、已回退到纯色。
+       *
+       * 设计要点：
+       *   - 路径用 encodeURI 编码，避免含空格/特殊字符导致 CSS
+       *     语法错误。
+       *   - 预加载只是触发浏览器缓存，最终仍由 CSS backgroundImage
+       *     再次请求同一 URL，浏览器会命中缓存。
+       *   - 不 await 图片加载，不阻塞后续 init 流程。
+       * ============================================================ */
+      const initMap = (mapConfig) => {
+        const FALLBACK_BG = '#2a3a4a';
+        const cfg = (mapConfig && typeof mapConfig === 'object') ? mapConfig : {};
+
+        if (typeof document === 'undefined') return;
+        const mapEl = document.querySelector('.map');
+        if (!mapEl) return;
+
+        // 1) 兜底纯色：任何分支都先写 background-color。
+        const bg = (typeof cfg.backgroundColor === 'string' && cfg.backgroundColor.length > 0)
+          ? cfg.backgroundColor
+          : FALLBACK_BG;
+        mapEl.style.backgroundColor = bg;
+
+        // 2) imagePath 为空或非字符串：不设置 background-image，直接返回。
+        const imagePath = cfg.imagePath;
+        if (typeof imagePath !== 'string' || imagePath.length === 0) {
+          return;
+        }
+
+        // 3) imagePath 非空：用 new Image() 预加载，异步设置 background-image。
+        const encodedPath = encodeURI(imagePath);
+        const img = new Image();
+        img.onload = () => {
+          mapEl.style.backgroundImage = "url('" + encodedPath + "')";
+          mapEl.style.backgroundSize = 'cover';
+          mapEl.style.backgroundRepeat = 'no-repeat';
+          mapEl.style.backgroundPosition = 'center';
+        };
+        img.onerror = () => {
+          console.warn(
+            '[pixel-desktop-wallpaper] initMap: 地图图片加载失败（imagePath="' +
+            imagePath + '"），已回退到纯色 ' + bg + '。'
+          );
+        };
+        img.src = encodedPath;
+      };
+      // 暴露到 window 以便 init / 测试访问。
+      if (typeof window !== 'undefined') {
+        window.initMap = initMap;
+      }
+
+      /* ============================================================
        * [生命周期 & 初始化] init
        * ============================================================ */
       // 后续任务将在此填充。

@@ -248,7 +248,7 @@
     - 派发不命中坐标的点击，断言新增一个 `.click-effect`；fake timer 推进 2000ms 后断言被移除
 
 - [ ] 11. 实现地图层加载与降级
-  - [~] 11.1 实现 `initMap(mapConfig)`
+  - [-] 11.1 实现 `initMap(mapConfig)`
     - `imagePath` 为空：直接使用 `backgroundColor`，不设 `background-image`
     - `imagePath` 非空：`new Image()` 预加载；`onload` 设置 `.map.style.backgroundImage = url(...)`；`onerror` 清 image 并 warn
     - _Requirements: 2.2, 2.3, 2.4, 11.3_
