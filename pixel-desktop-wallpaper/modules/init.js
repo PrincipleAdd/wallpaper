@@ -1,0 +1,167 @@
+/* ============================================================
+ * [地图层初始化 + 生命周期 & 初始化] init
+ * ============================================================
+ * 本模块作为文件加载顺序中的最后一块，负责：
+ *   1) CONFIG 健壮性检查（非对象或 elements 非数组 → 走
+ *      FALLBACK_CONFIG，并 warn）；
+ *   2) initMap(CONFIG.map) 设置地图层背景（纯色兜底 + 可选图
+ *      片异步加载）；
+ *   3) 遍历 CONFIG.elements，对每条调用 Factory.createElement；
+ *   4) Interaction.bindClickHandlers 绑定点击分流；
+ *   5) Scheduler.start 启动每个元素的随机调度。
+ *
+ * 失焦/聚焦：document 的 'visibilitychange' 与 window 的
+ * 'blur'/'focus' 各负担一半兼容性（Lively / Wallpaper Engine
+ * 在不同宿主下可能只触发其中一组）。
+ * ============================================================ */
+
+/**
+ * 根据 CONFIG.map 设置 .map 元素背景：
+ *   - imagePath 为空或非字符串：仅 backgroundColor；
+ *   - imagePath 非空：new Image() 异步预加载，成功则设
+ *     background-image，失败则保持纯色并 warn。
+ */
+const initMap = (mapConfig) => {
+  const FALLBACK_BG = '#2a3a4a';
+  const cfg = (mapConfig && typeof mapConfig === 'object') ? mapConfig : {};
+
+  if (typeof document === 'undefined') return;
+  const mapEl = document.querySelector('.map');
+  if (!mapEl) return;
+
+  const bg = (typeof cfg.backgroundColor === 'string' && cfg.backgroundColor.length > 0)
+    ? cfg.backgroundColor
+    : FALLBACK_BG;
+  mapEl.style.backgroundColor = bg;
+
+  const imagePath = cfg.imagePath;
+  if (typeof imagePath !== 'string' || imagePath.length === 0) {
+    return;
+  }
+
+  const encodedPath = encodeURI(imagePath);
+  const img = new Image();
+  img.onload = () => {
+    mapEl.style.backgroundImage = "url('" + encodedPath + "')";
+    mapEl.style.backgroundSize = 'cover';
+    mapEl.style.backgroundRepeat = 'no-repeat';
+    mapEl.style.backgroundPosition = 'center';
+  };
+  img.onerror = () => {
+    console.warn(
+      '[pixel-desktop-wallpaper] initMap: 地图图片加载失败（imagePath="' +
+      imagePath + '"），已回退到纯色 ' + bg + '。'
+    );
+  };
+  img.src = encodedPath;
+};
+
+if (typeof window !== 'undefined') {
+  window.initMap = initMap;
+}
+
+(function init() {
+  'use strict';
+
+  const FALLBACK_CONFIG = {
+    frameRate: 10,
+    pixelScale: 3,
+    map: { imagePath: '', backgroundColor: '#2a3a4a' },
+    defaultMinInterval: 3000,
+    defaultMaxInterval: 15000,
+    elements: [],
+  };
+
+  const MAX_ELEMENTS = 10;
+
+  let effectiveConfig = (typeof CONFIG === 'object' && CONFIG !== null) ? CONFIG : null;
+  if (!effectiveConfig || !Array.isArray(effectiveConfig.elements)) {
+    console.warn(
+      '[pixel-desktop-wallpaper] init: CONFIG 不存在或 CONFIG.elements 非数组，' +
+      '已回退到内置 FALLBACK_CONFIG（空元素列表）。'
+    );
+    effectiveConfig = FALLBACK_CONFIG;
+    if (typeof window !== 'undefined') {
+      window.CONFIG = effectiveConfig;
+    }
+  }
+
+  console.log('[pixel-desktop-wallpaper] init 开始：准备创建元素与启动调度。');
+
+  try {
+    initMap(effectiveConfig.map);
+  } catch (err) {
+    console.warn(
+      '[pixel-desktop-wallpaper] init: initMap 抛出异常，已忽略：' +
+      (err && err.message)
+    );
+  }
+
+  const runtimeElements = [];
+  const cfgList = Array.isArray(effectiveConfig.elements) ? effectiveConfig.elements : [];
+  for (let i = 0; i < cfgList.length; i += 1) {
+    const el = Factory.createElement(cfgList[i]);
+    if (el) runtimeElements.push(el);
+  }
+
+  if (runtimeElements.length > MAX_ELEMENTS) {
+    console.warn(
+      '[pixel-desktop-wallpaper] init: 运行期元素数量为 ' + runtimeElements.length +
+      '，超过建议上限 MAX_ELEMENTS=' + MAX_ELEMENTS + '；仍继续运行。'
+    );
+  }
+
+  Interaction.bindClickHandlers(runtimeElements);
+
+  for (let i = 0; i < runtimeElements.length; i += 1) {
+    Scheduler.start(runtimeElements[i]);
+  }
+
+  if (typeof window !== 'undefined') {
+    window.__wp_elements__ = runtimeElements;
+  }
+
+  /* ----------- 失焦 / 聚焦：幂等 pause / resume ----------- */
+  let _paused = false;
+
+  const _pause = () => {
+    if (_paused) return;
+    _paused = true;
+    if (typeof Animation !== 'undefined' && Animation && typeof Animation.pauseAll === 'function') {
+      Animation.pauseAll();
+    }
+    if (typeof Scheduler !== 'undefined' && Scheduler && typeof Scheduler.pauseAll === 'function') {
+      Scheduler.pauseAll();
+    }
+  };
+
+  const _resume = () => {
+    if (!_paused) return;
+    _paused = false;
+    if (typeof Animation !== 'undefined' && Animation && typeof Animation.resumeAll === 'function') {
+      Animation.resumeAll();
+    }
+    if (typeof Scheduler !== 'undefined' && Scheduler && typeof Scheduler.resumeAll === 'function') {
+      Scheduler.resumeAll();
+    }
+  };
+
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        _pause();
+      } else if (document.visibilityState === 'visible') {
+        _resume();
+      }
+    });
+  }
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('blur', _pause);
+    window.addEventListener('focus', _resume);
+  }
+
+  console.log(
+    '[pixel-desktop-wallpaper] init 完成：共创建 ' + runtimeElements.length +
+    ' 个元素，已启动调度与失焦/聚焦监听。'
+  );
+})();
