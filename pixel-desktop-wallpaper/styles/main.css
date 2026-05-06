@@ -50,15 +50,32 @@ body {
 }
 
 /* ============ [3] 元素通用样式 ============ */
+/*
+ * 两层结构：
+ *   .wp-element  外层，只做定位（translate(--x, --y)），不参与逐帧动画
+ *   .wp-anim     内层，承载像素放大 scale(--scale) 与帧级 transform
+ *   .part-*      内层的子部件，绝对定位于 .wp-anim 的 32×32 局部坐标系
+ *
+ * 这样 applyFrame 写入的帧级 transform 只替换 .wp-anim.style.transform，
+ * 不会影响 .wp-element 的 --x/--y 定位；.wp-anim 的 scale 由 JS 组合
+ * 成 `scale(var(--scale)) <frame.transform>` 一并写入，保证放大倍数不丢失。
+ */
 .wp-element {
   position: absolute;
   width: 32px;
   height: 32px;
   transform-origin: center bottom;
-  transform: translate(var(--x), var(--y)) scale(var(--scale));
+  transform: translate(var(--x), var(--y));
+  pointer-events: auto;
+}
+
+.wp-anim {
+  position: absolute;
+  inset: 0;
+  transform-origin: center bottom;
+  transform: scale(var(--scale));
   image-rendering: pixelated;
   will-change: transform;
-  pointer-events: auto;
 }
 
 .wp-element .part {

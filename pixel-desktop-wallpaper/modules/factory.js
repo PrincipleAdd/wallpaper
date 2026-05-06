@@ -111,12 +111,20 @@ const Factory = (() => {
         root.style.setProperty('--color', normalized.color);
       }
 
+      // 插入 .wp-anim 包裹层：承载 scale 与帧级 transform；
+      // .part-* 子节点都挂在它下面，不直接挂到 .wp-element 根节点，
+      // 这样 applyFrame 写入的根节点 transform 只影响 .wp-anim，
+      // 不会覆盖 .wp-element 的 translate(--x, --y) 定位。
+      const anim = document.createElement('div');
+      anim.className = 'wp-anim';
+      root.appendChild(anim);
+
       const partNames = PARTS_BY_TYPE[normalized.type] || [];
       for (let i = 0; i < partNames.length; i += 1) {
         const name = partNames[i];
         const partNode = document.createElement('div');
         partNode.className = 'part part-' + name;
-        root.appendChild(partNode);
+        anim.appendChild(partNode);
       }
 
       layer.appendChild(root);

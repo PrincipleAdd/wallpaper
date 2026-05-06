@@ -65,9 +65,11 @@ const Animation = (() => {
   /**
    * 将一帧视觉属性写入元素 DOM。
    *
-   * 严格白名单：仅写入根节点与 .part-<k> 子节点的
-   *   - style.transform
-   *   - style.opacity
+   * 严格白名单：仅写入
+   *   - .wp-anim（内层包裹）的 style.transform / style.opacity
+   *     frame.transform 会被组合为 `scale(var(--scale)) <frame.transform>`，
+   *     保留像素放大倍数；不改动 .wp-element 外层的定位 transform。
+   *   - .part-<k> 子节点的 style.transform / style.opacity
    * 禁止写入 left / top / width / height。
    *
    * 当 frame 或 element.dom 为空时静默返回。
@@ -76,11 +78,19 @@ const Animation = (() => {
     if (!frame) return;
     if (!element || !element.dom) return;
 
+    // 帧级 transform 落到 .wp-anim 上；若暂时没有 .wp-anim（例如
+    // 外部测试构造的简化 DOM），回退到 element.dom 本身以兼容。
+    const animNode = element.dom.querySelector('.wp-anim') || element.dom;
+
     if (typeof frame.transform === 'string') {
-      element.dom.style.transform = frame.transform;
+      // 组合 `scale(var(--scale)) <frame.transform>`：
+      // CSS transform 从右向左应用 —— 先在局部 32×32 坐标系里平移/旋转，
+      // 再乘 scale，视觉位移会按像素放大倍数放大，符合 design.md 里
+      // 帧数据以 32×32 画布为参考单位的约定。
+      animNode.style.transform = 'scale(var(--scale)) ' + frame.transform;
     }
     if (frame.opacity !== undefined && frame.opacity !== null) {
-      element.dom.style.opacity = String(frame.opacity);
+      animNode.style.opacity = String(frame.opacity);
     }
 
     if (frame.parts && typeof frame.parts === 'object') {
