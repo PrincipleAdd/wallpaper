@@ -147,7 +147,7 @@
     - _Requirements: 2.1, 2.5, 2.7, 8.1, 8.4, 8.6_
 
 - [ ] 6. 实现核心动画引擎 Animation
-  - [~] 6.1 实现 `applyFrame(element, frame)`
+  - [x] 6.1 实现 `applyFrame(element, frame)`
     - 仅写入 `element.dom.style.transform`、`element.dom.style.opacity`
     - 若 `frame.parts` 存在，将每个子部件的视觉属性通过 CSS 变量或 `style.transform` 写入对应 `.part-<name>` 节点
     - 禁止写入 `left/top/width/height`（通过白名单字段实现）
@@ -158,7 +158,7 @@
     - **Validates: Requirements 4.8, 8.5, 9.1**
     - 随机生成 frame 对象（含/不含 parts），调用后断言 `style.left/top/width/height` 均为空字符串
 
-  - [~] 6.3 实现 `playAction(element, actionName)` 与 `stopAction(element)`
+  - [x] 6.3 实现 `playAction(element, actionName)` 与 `stopAction(element)`
     - 基于链式 `setTimeout` 与 `PlaybackHandle` 的 `cancelled` 标志实现打断
     - `playAction` 前先 `stopAction`；动作不存在或 `frames` 为空时返回 `null` 并 warn
     - 在 `tick` 中 `document.body.contains(element.dom)` 为 false 时停止帧更新
