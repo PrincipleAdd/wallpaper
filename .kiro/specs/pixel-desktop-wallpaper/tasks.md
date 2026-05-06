@@ -17,7 +17,7 @@
   - 在 `wallpaper.html` 顶部写入文件级功能说明注释（简短描述壁纸用途）
   - _Requirements: 10.1, 10.2, 10.3, 10.8_
 
-- [ ] 2. 实现配置区 CONFIG 与默认值
+- [x] 2. 实现配置区 CONFIG 与默认值
   - [x] 2.1 声明 CONFIG 常量与顶层字段
     - 在 `wallpaper.html` 的 `<script>` 最顶端以 `const CONFIG = { ... }` 声明
     - 顶层字段：`frameRate: 10`、`pixelScale: 3`、`map: { imagePath: '', backgroundColor: '#2a3a4a' }`、`defaultMinInterval: 3000`、`defaultMaxInterval: 15000`、`elements: []`
@@ -39,7 +39,7 @@
     - 断言 `click_reaction.frames` 前若干帧含 `translateY`、后若干帧含 `translateX`（跳 + 跑 / 抖结构）
     - _Requirements: 1.2, 5.7, 6.3, 7.1–7.7, 9.3_
 
-- [ ] 3. 实现核心纯函数（引擎可测试部分）
+- [x] 3. 实现核心纯函数（引擎可测试部分）
   - [x] 3.1 实现 `resolveFrameDuration(frame, globalFrameRate)`
     - `frame.duration` 为正数时原样返回，否则返回 `Math.round(1000 / globalFrameRate)`
     - 始终返回正数
@@ -98,12 +98,12 @@
     - **Validates: Requirements 1.5, 11.1**
     - 随机生成包含/缺失必需字段的对象，断言两个方向等价性
 
-  - [-] 3.13 实现 `resolveConfigDefaults(cfg, defaults)`
+  - [x] 3.13 实现 `resolveConfigDefaults(cfg, defaults)`
     - 为 `minInterval/maxInterval` 缺失或非正数填充默认值；若 `min > max` 交换并 warn
     - 返回含全部必需字段的规范化配置
     - _Requirements: 5.7, 11.1_
 
-- [~] 4. 检查点 - 纯函数测试全部通过
+- [x] 4. 检查点 - 纯函数测试全部通过
   - 运行 `tests/properties.test.js` 中目前已实现的 Property 1–6 相关测试，确保全部通过
   - 确保 `engine.js` 在 Node 与浏览器下都可加载（无 `window` 引用错误）
   - Ensure all tests pass, ask the user if questions arise.
