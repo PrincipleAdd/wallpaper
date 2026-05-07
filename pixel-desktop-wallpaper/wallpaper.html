@@ -50,6 +50,8 @@
     <div class="map"></div>
     <!-- [元素层] 所有 .wp-element 及临时 .click-effect 挂载于此 -->
     <div class="element-layer"></div>
+    <!-- [光源遮罩层] 覆盖在所有内容之上，以鼠标为圆心挖出透明亮洞 -->
+    <div class="light-layer"></div>
 
     <!-- 模块按依赖顺序加载；init.js 为立即执行 IIFE -->
     <script src="modules/config.js"></script>
@@ -57,6 +59,7 @@
     <script src="modules/scheduler.js"></script>
     <script src="modules/factory.js"></script>
     <script src="modules/interaction.js"></script>
+    <script src="modules/light.js"></script>
     <script src="modules/init.js"></script>
   </body>
 </html>

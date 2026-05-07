@@ -113,6 +113,11 @@ if (typeof window !== 'undefined') {
 
   Interaction.bindClickHandlers(runtimeElements);
 
+  // 启动光源遮罩：绑定 mousemove 监听，rAF 循环更新光心位置。
+  if (typeof window !== 'undefined' && window.Light && typeof window.Light.bind === 'function') {
+    window.Light.bind();
+  }
+
   for (let i = 0; i < runtimeElements.length; i += 1) {
     Scheduler.start(runtimeElements[i]);
   }
@@ -133,6 +138,9 @@ if (typeof window !== 'undefined') {
     if (typeof Scheduler !== 'undefined' && Scheduler && typeof Scheduler.pauseAll === 'function') {
       Scheduler.pauseAll();
     }
+    if (typeof window !== 'undefined' && window.Light && typeof window.Light.pause === 'function') {
+      window.Light.pause();
+    }
   };
 
   const _resume = () => {
@@ -143,6 +151,9 @@ if (typeof window !== 'undefined') {
     }
     if (typeof Scheduler !== 'undefined' && Scheduler && typeof Scheduler.resumeAll === 'function') {
       Scheduler.resumeAll();
+    }
+    if (typeof window !== 'undefined' && window.Light && typeof window.Light.resume === 'function') {
+      window.Light.resume();
     }
   };
 

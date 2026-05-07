@@ -167,3 +167,37 @@ body {
     opacity: 0;
   }
 }
+
+/* ============ [6] 光源遮罩层 ============ */
+/*
+ * .light-layer：覆盖整个视口的半透明黑色遮罩，配合以鼠标位置为
+ * 圆心的 radial-gradient 挖出一个透明"亮洞"，形成手电筒/蜡烛光效果。
+ *
+ * 参数通过 CSS 变量提供，便于调整：
+ *   --mx / --my           光心位置（跟随鼠标）
+ *   --light-inner-radius  光洞中心完全透明的半径
+ *   --light-outer-radius  光洞边缘过渡到完全遮罩的半径
+ *   --light-darkness      遮罩最暗处的黑色不透明度（0-1）
+ *
+ * z-index 高于 .element-layer，但 pointer-events: none 保证不干扰
+ * 元素点击与空地点击。
+ */
+.light-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  /* 初始光心：视口中心，防止 JS 没接管前画面全黑 */
+  --mx: 50vw;
+  --my: 50vh;
+  --light-inner-radius: 140px;
+  --light-outer-radius: 320px;
+  --light-darkness: 0.2;
+  background: radial-gradient(
+    circle at var(--mx) var(--my),
+    rgba(0, 0, 0, 0) 0,
+    rgba(0, 0, 0, 0) var(--light-inner-radius),
+    rgba(0, 0, 0, var(--light-darkness)) var(--light-outer-radius)
+  );
+  will-change: background;
+}
