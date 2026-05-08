@@ -18,7 +18,7 @@ const CONFIG = {
   // 关闭时的静态兜底）。backgroundColor 始终作为最终兜底色。
   map: {
     imagePath: './img/background.png',              // 静态背景图路径（仅在 timeBackgrounds.enabled=false 时生效）
-    backgroundColor: '#2a3a4a', // 备用纯色背景。可修改：任意合法 CSS 颜色。
+    backgroundColor: '#0b2480', // 备用纯色背景。可修改：任意合法 CSS 颜色。
   },
 
   // 时段背景图（白天 / 黄昏 / 晚上 / 深夜）。

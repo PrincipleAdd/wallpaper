@@ -4,7 +4,7 @@
   --scale: 3;
 
   /* 备用背景色（imagePath 为空时使用） */
-  --bg-color: #2a3a4a;
+  --bg-color: #0b2480;
 
   /* 调色板：小猫 */
   --c-cat-body: #e07a3c;
@@ -58,7 +58,7 @@ body {
   inset: 0;
   background-repeat: no-repeat;
   background-position: center;
-  background-size: cover;
+  background-size: contain;
   image-rendering: pixelated;
   opacity: 0;
   /* 过渡时长由 JS 按 CONFIG.timeBackgrounds.fadeDurationMs 动态设置 */
