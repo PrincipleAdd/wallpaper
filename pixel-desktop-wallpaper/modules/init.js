@@ -20,8 +20,12 @@
  *   - imagePath 为空或非字符串：仅 backgroundColor；
  *   - imagePath 非空：new Image() 异步预加载，成功则设
  *     background-image，失败则保持纯色并 warn。
+ *
+ * 注：当 CONFIG.timeBackgrounds.enabled === true 时，地图背景
+ * 图由 TimeBackground 模块接管，本函数只负责写 backgroundColor
+ * 兜底，不再加载 imagePath。
  */
-const initMap = (mapConfig) => {
+const initMap = (mapConfig, timeBgEnabled) => {
   const FALLBACK_BG = '#2a3a4a';
   const cfg = (mapConfig && typeof mapConfig === 'object') ? mapConfig : {};
 
@@ -33,6 +37,9 @@ const initMap = (mapConfig) => {
     ? cfg.backgroundColor
     : FALLBACK_BG;
   mapEl.style.backgroundColor = bg;
+
+  // 时段背景接管时跳过 imagePath（否则会和 .map-layer 叠在底下打架）
+  if (timeBgEnabled) return;
 
   const imagePath = cfg.imagePath;
   if (typeof imagePath !== 'string' || imagePath.length === 0) {
@@ -89,10 +96,16 @@ if (typeof window !== 'undefined') {
   console.log('[pixel-desktop-wallpaper] init 开始：准备创建元素与启动调度。');
 
   try {
-    initMap(effectiveConfig.map);
+    const tbCfg = effectiveConfig && effectiveConfig.timeBackgrounds;
+    const tbEnabled = !!(tbCfg && tbCfg.enabled !== false);
+    initMap(effectiveConfig.map, tbEnabled);
+    if (tbEnabled && typeof window !== 'undefined'
+        && window.TimeBackground && typeof window.TimeBackground.start === 'function') {
+      window.TimeBackground.start(tbCfg);
+    }
   } catch (err) {
     console.warn(
-      '[pixel-desktop-wallpaper] init: initMap 抛出异常，已忽略：' +
+      '[pixel-desktop-wallpaper] init: 地图/时段背景初始化异常，已忽略：' +
       (err && err.message)
     );
   }
@@ -156,6 +169,9 @@ if (typeof window !== 'undefined') {
     if (typeof window !== 'undefined' && window.Light && typeof window.Light.pause === 'function') {
       window.Light.pause();
     }
+    if (typeof window !== 'undefined' && window.TimeBackground && typeof window.TimeBackground.pause === 'function') {
+      window.TimeBackground.pause();
+    }
   };
 
   const _resume = () => {
@@ -169,6 +185,9 @@ if (typeof window !== 'undefined') {
     }
     if (typeof window !== 'undefined' && window.Light && typeof window.Light.resume === 'function') {
       window.Light.resume();
+    }
+    if (typeof window !== 'undefined' && window.TimeBackground && typeof window.TimeBackground.resume === 'function') {
+      window.TimeBackground.resume();
     }
   };
 

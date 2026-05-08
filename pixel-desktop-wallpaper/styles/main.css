@@ -38,12 +38,36 @@ body {
 }
 
 /* ============ [2] 三层容器 ============ */
+/*
+ * .map                 地图容器，作为背景纯色兜底层
+ *   .map-layer         地图内部的背景图层（fade 过渡用）；
+ *                      时段背景模块会同时创建两份 .map-layer，
+ *                      交替作为前景 / 背景实现叉淡切换
+ */
 .map {
   position: absolute;
   inset: 0;
   background-color: var(--bg-color);
   image-rendering: pixelated;
   z-index: 0;
+  overflow: hidden;
+}
+
+.map-layer {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+  image-rendering: pixelated;
+  opacity: 0;
+  /* 过渡时长由 JS 按 CONFIG.timeBackgrounds.fadeDurationMs 动态设置 */
+  transition: opacity 2000ms ease-in-out;
+  pointer-events: none;
+}
+
+.map-layer.is-active {
+  opacity: 1;
 }
 
 .element-layer {

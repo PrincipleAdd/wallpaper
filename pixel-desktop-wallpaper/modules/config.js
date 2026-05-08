@@ -12,9 +12,46 @@ const CONFIG = {
   pixelScale: 3,
 
   // 地图层配置。可修改：imagePath 为空时使用 backgroundColor 纯色兜底。
+  //
+  // 说明：当 CONFIG.timeBackgrounds.enabled === true 时，地图层由时段
+  // 背景模块接管；CONFIG.map.imagePath 会被忽略（仅用作 timeBackgrounds
+  // 关闭时的静态兜底）。backgroundColor 始终作为最终兜底色。
   map: {
-    imagePath: './img/background.png',              // 地图背景图路径。可修改：留空则使用纯色。
+    imagePath: './img/background.png',              // 静态背景图路径（仅在 timeBackgrounds.enabled=false 时生效）
     backgroundColor: '#2a3a4a', // 备用纯色背景。可修改：任意合法 CSS 颜色。
+  },
+
+  // 时段背景图（白天 / 黄昏 / 晚上 / 深夜）。
+  //
+  // 每 checkIntervalMs 毫秒检查一次当前小时，跨时段时用 CSS opacity
+  // 过渡（fadeDurationMs）实现平滑叉淡；图片加载失败自动回退到纯色
+  // backgroundColor，不会留下空白。
+  //
+  // 时段边界（24 小时制，半开区间 [start, end)）：
+  //   day      [6, 17)    白天
+  //   dusk     [17, 19)   黄昏
+  //   night    [19, 23)   晚上
+  //   midnight [23, 6)    深夜（跨 0 点）
+  //
+  // 可修改：enabled 开关、四个时段的边界小时、对应图片路径、
+  // 过渡时长与检查间隔。images 里任一路径为空字符串 → 该时段回退到
+  // backgroundColor 纯色。
+  timeBackgrounds: {
+    enabled: true,
+    images: {
+      day: './img/day.png',
+      dusk: './img/dusk.png',
+      night: './img/night.png',
+      midnight: './img/midnight.png',
+    },
+    boundaries: {
+      dayStart: 6,       // 白天 / 深夜 的分界
+      duskStart: 17,     // 白天 / 黄昏 的分界
+      nightStart: 19,    // 黄昏 / 晚上 的分界
+      midnightStart: 23, // 晚上 / 深夜 的分界
+    },
+    fadeDurationMs: 2000,       // 跨时段淡入淡出时长
+    checkIntervalMs: 5 * 60 * 1000, // 5 分钟检查一次当前时段
   },
 
   // 默认等待区间（毫秒）。可修改：元素未显式指定 minInterval/maxInterval 时使用。
