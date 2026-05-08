@@ -72,6 +72,8 @@ const CONFIG = {
 
   // 元素配置列表。可修改：在此追加/删除元素即可，引擎对具体类型零感知。
   // 每个元素必须含 id / type / name / x / y / color / minInterval / maxInterval / actions 字段；
+  // x / y 为百分比数值（如 x:10 表示视口宽度的 10%，y:20 表示视口高度的 20%），
+  // 这样无论视口分辨率如何变化，元素始终在背景图的相对位置上。
   // actions 中 idle 为 loop: true，其余动作为 loop: false。
   elements: [
     // 小猫 cat：四个动作（idle 呼吸循环 / walk 向右走 4 帧 / sleep 趴下休息 / click_reaction 跳起后向右跑开）
@@ -79,8 +81,8 @@ const CONFIG = {
       id: 'cat-01',
       type: 'cat',
       name: '小橘',
-      x: 120,
-      y: 200,
+      x: 6,
+      y: 18.5,
       color: '#e07a3c',
       minInterval: 3000,
       maxInterval: 12000,
@@ -131,8 +133,8 @@ const CONFIG = {
       id: 'person-01',
       type: 'person',
       name: '小蓝',
-      x: 280,
-      y: 220,
+      x: 15,
+      y: 20,
       color: '#3a6fb0',
       minInterval: 4000,
       maxInterval: 14000,
@@ -174,8 +176,8 @@ const CONFIG = {
       id: 'tree-01',
       type: 'tree',
       name: '小绿',
-      x: 420,
-      y: 180,
+      x: 22,
+      y: 17,
       color: '#3e8c4a',
       minInterval: 5000,
       maxInterval: 15000,

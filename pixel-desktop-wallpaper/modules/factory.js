@@ -71,9 +71,18 @@ const Factory = (() => {
     tree: ['trunk', 'crown'],
   };
 
-  const _toPxString = (v) => {
-    if (typeof v === 'number' && isFinite(v)) return v + 'px';
-    return '0px';
+  /**
+   * 将百分比数值转为 vw/vh 字符串。
+   * x 用 vw（视口宽度百分比），y 用 vh（视口高度百分比）。
+   * 非有限数回退为 '0vw' / '0vh'。
+   */
+  const _toVw = (v) => {
+    if (typeof v === 'number' && isFinite(v)) return v + 'vw';
+    return '0vw';
+  };
+  const _toVh = (v) => {
+    if (typeof v === 'number' && isFinite(v)) return v + 'vh';
+    return '0vh';
   };
 
   /**
@@ -105,8 +114,8 @@ const Factory = (() => {
       root.className = 'wp-element wp-' + normalized.type;
       root.setAttribute('data-id', normalized.id);
 
-      root.style.setProperty('--x', _toPxString(normalized.x));
-      root.style.setProperty('--y', _toPxString(normalized.y));
+      root.style.setProperty('--x', _toVw(normalized.x));
+      root.style.setProperty('--y', _toVh(normalized.y));
       if (typeof normalized.color === 'string' && normalized.color.length > 0) {
         root.style.setProperty('--color', normalized.color);
       }
