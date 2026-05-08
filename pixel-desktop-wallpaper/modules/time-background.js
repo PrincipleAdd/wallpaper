@@ -66,6 +66,8 @@ const TimeBackground = (() => {
   let _activeIndex = -1;           // 当前激活的层索引
   let _currentPhase = null;        // 当前已生效的时段
   let _intervalId = null;
+  let _manualPhase = null;         // 手动覆盖的时段（非 null 时 _tick 不自动切换）
+  let _lastRealPhase = null;       // 上一次 _tick 计算出的真实时段（用于检测跨时段）
 
   /** 取 .map 容器；不存在时返回 null。 */
   const _getMapEl = () => {
@@ -153,9 +155,21 @@ const TimeBackground = (() => {
   const _tick = () => {
     if (_paused || !_enabled || !_cfg) return;
     const hour = new Date().getHours();
-    const phase = resolvePhase(hour, _cfg.boundaries);
-    if (phase !== _currentPhase) {
-      _switchTo(phase, { immediate: false });
+    const realPhase = resolvePhase(hour, _cfg.boundaries);
+
+    // 检测真实时段是否发生了变化（跨时段）
+    if (_lastRealPhase !== null && realPhase !== _lastRealPhase) {
+      // 真实时段变了 → 取消手动覆盖，回归自动
+      if (_manualPhase !== null) {
+        _manualPhase = null;
+      }
+    }
+    _lastRealPhase = realPhase;
+
+    // 决定目标时段：手动覆盖优先，否则用真实时段
+    const targetPhase = _manualPhase !== null ? _manualPhase : realPhase;
+    if (targetPhase !== _currentPhase) {
+      _switchTo(targetPhase, { immediate: false });
     }
   };
 
@@ -172,6 +186,7 @@ const TimeBackground = (() => {
     // 初次应用：不走淡入，直接贴图
     const hour = new Date().getHours();
     const phase = resolvePhase(hour, cfg.boundaries);
+    _lastRealPhase = phase;
     _switchTo(phase, { immediate: true });
 
     _scheduleInterval();
@@ -211,10 +226,32 @@ const TimeBackground = (() => {
   /** 运行时强制刷新（便于调试 / 手动切换）。 */
   const refresh = () => _tick();
 
+  /**
+   * 手动切换到下一个时段。
+   *
+   * 按 PHASES 顺序循环：day → dusk → night → midnight → day → ...
+   * 设置 _manualPhase 后立刻触发叉淡；直到下一次 _tick 检测到真实
+   * 时段发生变化（跨时段）时自动取消手动覆盖，回归自动模式。
+   *
+   * @returns {string} 切换后的目标时段名
+   */
+  const nextPhase = () => {
+    if (!_enabled || !_cfg) return _currentPhase;
+    const current = _manualPhase !== null ? _manualPhase : _currentPhase;
+    const idx = PHASES.indexOf(current);
+    const next = PHASES[(idx + 1) % PHASES.length];
+    _manualPhase = next;
+    _switchTo(next, { immediate: false });
+    return next;
+  };
+
   /** 仅暴露给测试：当前时段（在 img onload 后生效）。 */
   const getCurrentPhase = () => _currentPhase;
 
-  return { resolvePhase, start, pause, resume, refresh, getCurrentPhase };
+  /** 是否处于手动覆盖状态。 */
+  const isManualOverride = () => _manualPhase !== null;
+
+  return { resolvePhase, start, pause, resume, refresh, getCurrentPhase, nextPhase, isManualOverride };
 })();
 
 if (typeof window !== 'undefined') {

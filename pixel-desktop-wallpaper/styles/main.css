@@ -230,3 +230,29 @@ body {
 .light-layer.is-disabled {
   display: none;
 }
+
+/* ============ [7] 时段切换按钮 ============ */
+.phase-toggle-btn {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 100;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  color: #fff;
+  font-size: 20px;
+  line-height: 40px;
+  text-align: center;
+  cursor: pointer;
+  opacity: 0.4;
+  transition: opacity 200ms ease;
+  -webkit-user-select: none;
+  user-select: none;
+  pointer-events: auto;
+}
+.phase-toggle-btn:hover {
+  opacity: 0.9;
+}

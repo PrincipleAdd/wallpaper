@@ -209,4 +209,16 @@ if (typeof window !== 'undefined') {
     '[pixel-desktop-wallpaper] init 完成：共创建 ' + runtimeElements.length +
     ' 个元素，已启动调度与失焦/聚焦监听。'
   );
+
+  // 时段切换按钮
+  if (typeof document !== 'undefined') {
+    const btn = document.querySelector('.phase-toggle-btn');
+    if (btn && typeof window !== 'undefined' && window.TimeBackground
+        && typeof window.TimeBackground.nextPhase === 'function') {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation(); // 不触发空地 click-effect
+        window.TimeBackground.nextPhase();
+      });
+    }
+  }
 })();
