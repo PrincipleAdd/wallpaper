@@ -201,3 +201,8 @@ body {
   );
   will-change: background;
 }
+
+/* 关闭态：完全隐藏，避免遮罩出现也避免重绘 */
+.light-layer.is-disabled {
+  display: none;
+}

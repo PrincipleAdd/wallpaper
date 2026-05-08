@@ -113,9 +113,24 @@ if (typeof window !== 'undefined') {
 
   Interaction.bindClickHandlers(runtimeElements);
 
-  // 启动光源遮罩：绑定 mousemove 监听，rAF 循环更新光心位置。
-  if (typeof window !== 'undefined' && window.Light && typeof window.Light.bind === 'function') {
-    window.Light.bind();
+  // 启动光源遮罩：根据 CONFIG.light 读取开关与视觉参数。
+  //   - light.enabled === false 时完全关闭（隐藏 DOM、不监听、不跑 rAF）
+  //   - 其它情况视为启用，并将 innerRadius / outerRadius / darkness 应用到
+  //     .light-layer 的 CSS 变量
+  if (typeof window !== 'undefined' && window.Light) {
+    const lightCfg = (effectiveConfig && typeof effectiveConfig.light === 'object' && effectiveConfig.light !== null)
+      ? effectiveConfig.light
+      : {};
+    const lightEnabled = lightCfg.enabled !== false; // 未显式关闭即启用
+    if (typeof window.Light.configure === 'function') {
+      window.Light.configure(lightCfg);
+    }
+    if (typeof window.Light.setEnabled === 'function') {
+      window.Light.setEnabled(lightEnabled);
+    }
+    if (lightEnabled && typeof window.Light.bind === 'function') {
+      window.Light.bind();
+    }
   }
 
   for (let i = 0; i < runtimeElements.length; i += 1) {

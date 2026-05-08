@@ -21,6 +21,18 @@ const CONFIG = {
   defaultMinInterval: 3000,
   defaultMaxInterval: 15000,
 
+  // 鼠标光源遮罩。可修改：enabled 控制开关，其余为视觉参数。
+  //   - enabled: 是否启用光源遮罩（false 时完全隐藏 .light-layer，不监听 mousemove，不消耗 rAF）
+  //   - innerRadius: 亮洞中心完全透明区域半径（px）
+  //   - outerRadius: 从亮洞到完全遮罩的过渡外缘半径（px）
+  //   - darkness: 遮罩最暗处的不透明度（0~1，越大越暗）
+  light: {
+    enabled: false,
+    innerRadius: 140,
+    outerRadius: 420,
+    darkness: 0.2,
+  },
+
   // 元素配置列表。可修改：在此追加/删除元素即可，引擎对具体类型零感知。
   // 每个元素必须含 id / type / name / x / y / color / minInterval / maxInterval / actions 字段；
   // actions 中 idle 为 loop: true，其余动作为 loop: false。

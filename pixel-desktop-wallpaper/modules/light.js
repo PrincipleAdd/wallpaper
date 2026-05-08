@@ -28,7 +28,9 @@ const Light = (() => {
   /** rAF 循环控制。 */
   let _rafId = null;
   let _dirty = false;
+  /** _paused 由失焦/聚焦驱动；_enabled 由 setEnabled/CONFIG 驱动。 */
   let _paused = false;
+  let _enabled = true;
 
   /** 获取 .light-layer DOM；失败返回 null，所有操作都静默跳过。 */
   const _getLayer = () => {
@@ -48,7 +50,7 @@ const Light = (() => {
 
   /** rAF 调度；仅在有脏数据时写回，空闲时不消耗 CPU。 */
   const _loop = () => {
-    if (_paused) {
+    if (_paused || !_enabled) {
       _rafId = null;
       return;
     }
@@ -57,12 +59,13 @@ const Light = (() => {
   };
 
   const _ensureLoop = () => {
-    if (_paused) return;
+    if (_paused || !_enabled) return;
     if (_rafId !== null) return;
     _rafId = requestAnimationFrame(_loop);
   };
 
   const _onMouseMove = (event) => {
+    if (!_enabled) return;
     _mx = event.clientX;
     _my = event.clientY;
     _hasPointer = true;
@@ -122,11 +125,46 @@ const Light = (() => {
   const resume = () => {
     if (!_paused) return;
     _paused = false;
+    if (!_enabled) return; // 功能整体被关掉的情况下不重启 rAF
     if (_hasPointer) _dirty = true;
     _ensureLoop();
   };
 
-  return { bind, configure, pause, resume };
+  /**
+   * 运行时启用/禁用光源。
+   *   - 禁用：给 .light-layer 加 .is-disabled 隐藏遮罩，取消 rAF，
+   *     mousemove 回调提前 return（静默）。
+   *   - 启用：移除 .is-disabled，恢复 rAF 与事件处理。
+   *
+   * 与 pause/resume 的关系：两个开关相互独立。整体关闭（_enabled=false）
+   * 优先级更高；被 pause 时 resume 后若 _enabled=false，依然不会重启。
+   *
+   * @param {boolean} enabled
+   */
+  const setEnabled = (enabled) => {
+    const next = !!enabled;
+    if (_enabled === next) return;
+    _enabled = next;
+    const layer = _getLayer();
+    if (layer) {
+      if (_enabled) layer.classList.remove('is-disabled');
+      else layer.classList.add('is-disabled');
+    }
+    if (!_enabled) {
+      if (_rafId !== null) {
+        cancelAnimationFrame(_rafId);
+        _rafId = null;
+      }
+      _dirty = false;
+    } else {
+      if (_hasPointer) _dirty = true;
+      _ensureLoop();
+    }
+  };
+
+  const isEnabled = () => _enabled;
+
+  return { bind, configure, pause, resume, setEnabled, isEnabled };
 })();
 
 if (typeof window !== 'undefined') {
