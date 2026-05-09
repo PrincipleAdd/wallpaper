@@ -234,7 +234,7 @@ body {
 /* ============ [7] 时段切换按钮 ============ */
 .phase-toggle-btn {
   position: fixed;
-  bottom: 16px;
+  bottom: 56px;
   right: 16px;
   z-index: 100;
   width: 40px;
@@ -255,4 +255,24 @@ body {
 }
 .phase-toggle-btn:hover {
   opacity: 0.9;
+}
+
+/* ============ [8] 右下角纯色色块 ============ */
+/*
+ * 始终显示 backgroundColor，不被背景图覆盖。
+ * z-index 介于 .map(0) 与 .element-layer(1) 之间，
+ * 或与 element-layer 同级但在视觉上位于右下角固定位置。
+ * 这里用 z-index:2 浮在背景图之上、元素之下（元素 z-index
+ * 由 .element-layer 的 z-index:1 + 内部 stacking 决定，
+ * 实际元素 pointer-events 不受影响）。
+ */
+.corner-color-block {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  width: 200px;
+  height: 120px;
+  background-color: var(--bg-color);
+  z-index: 2;
+  pointer-events: none;
 }
